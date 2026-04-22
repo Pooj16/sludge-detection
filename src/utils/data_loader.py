@@ -13,7 +13,7 @@ def load_samples(base_path="data/raw"):
                 label = 1 if meta["is_sludge"] else 0
 
                 sample = {
-                    "video": os.path.join(base_path, "video", meta["relative_path"]),
+                    "video": os.path.join(base_path, "video_files", vid + ".mp4"),
                     "audio": os.path.join(base_path, "audio", vid + ".wav"),
                     "text": os.path.join(base_path, "text", vid + ".json"),
                     "label": label

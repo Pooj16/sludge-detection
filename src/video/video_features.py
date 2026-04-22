@@ -1,23 +1,49 @@
+import cv2
 import torch
-import torch.nn as nn
+import numpy as np
 
-class VideoModel(nn.Module):
-    def __init__(self):
-        super().__init__()
+def extract_video_frames(video_path, max_frames=16, size=(224, 224)):
+    cap = cv2.VideoCapture(video_path)
 
-        self.cnn = nn.Sequential(
-            nn.Conv2d(3, 16, 3, padding=1),
-            nn.ReLU(),
-            nn.MaxPool2d(2),
+    frames = []
+    total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
 
-            nn.Conv2d(16, 32, 3, padding=1),
-            nn.ReLU(),
-            nn.MaxPool2d(2)
-        )
+    if total_frames == 0:
+        return torch.zeros((1, 3, size[0], size[1]))
 
-        self.fc = nn.Linear(32 * 56 * 56, 128)
+    step = max(1, total_frames // max_frames)
 
-    def forward(self, x):
-        x = self.cnn(x)
-        x = x.view(x.size(0), -1)
-        return self.fc(x)
+    count = 0
+    while cap.isOpened():
+        ret, frame = cap.read()
+        if not ret:
+            break
+
+        if count % step == 0:
+            # resize
+            frame = cv2.resize(frame, size)
+
+            # normalize (0–1)
+            frame = frame / 255.0
+
+            # HWC → CHW
+            frame = np.transpose(frame, (2, 0, 1))
+
+            frames.append(frame)
+
+        count += 1
+
+    cap.release()
+
+    # handle empty case
+    if len(frames) == 0:
+        return torch.zeros((1, 3, size[0], size[1]))
+
+    # limit frames
+    frames = frames[:max_frames]
+
+    # convert to tensor
+    frames = np.array(frames)
+    frames = torch.tensor(frames, dtype=torch.float32)
+
+    return frames

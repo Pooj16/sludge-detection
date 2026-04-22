@@ -13,10 +13,10 @@ class FusionModel(nn.Module):
         self.video = VideoModel()
 
         self.fc = nn.Sequential(
-            nn.Linear(128*3, 128),
+            nn.Linear(128 * 3, 128),
             nn.ReLU(),
             nn.Dropout(0.3),
-            nn.Linear(128, 2)  # sludge / non-sludge
+            nn.Linear(128, 2)
         )
 
     def forward(self, audio, video, text):
